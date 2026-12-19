@@ -126,7 +126,8 @@ async function homePage() {
   return [
     h("div", { class: "intro" },
       h("h1", {}, "The 3D Print Archive"),
-      h("p", {}, "Pick a category, find a model, and print it.")),
+      h("p", {}, "Pick a category, find a model, and print it."),
+      h("a", { class: "btn big", href: "#/websites" }, "Websites")),
     h("div", { class: "cats" }, open.map(card)),
     h("div", { class: "cats" }, locked.map(card)),
   ];
@@ -172,6 +173,61 @@ async function categoryPage(slug) {
       h("h3", {}, p.title),
       p.description && h("p", {}, p.description),
       p.file_path && downloadButton(p)))))];
+}
+
+/* Websites: a public list of links. Only the admin can change it. */
+
+async function websitesPage() {
+  const sites = db ? must(await db.from("websites").select("*").order("created_at").order("position")) : [];
+  const address = (url) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  return [
+    h("div", { class: "intro" },
+      h("a", { class: "back", href: "#/" }, "All categories"),
+      h("h1", {}, "Websites")),
+    me.admin && h("form", { class: "panel sites-form", onsubmit: formHandler(saveWebsites) },
+      h("label", {}, "Paste your links",
+        h("span", { class: "hint" }, "One on each line. You can type a name before a link, like: My Shop https://example.com"),
+        h("textarea", { name: "links", required: true })),
+      message(),
+      h("button", { class: "btn" }, "Add websites")),
+    sites.length
+      ? h("ul", { class: "sites" }, sites.map((s) => h("li", {},
+        h("a", { href: s.url, target: "_blank", rel: "noopener" },
+          h("strong", {}, s.name || address(s.url)),
+          s.name && h("span", {}, address(s.url))),
+        me.admin && deleteButton(s.name || address(s.url), async () => {
+          must(await db.from("websites").delete().eq("id", s.id));
+        }))))
+      : h("div", { class: "empty" },
+        h("h2", {}, "No websites yet"),
+        h("p", {}, me.admin ? "Paste your links in the box above." : "Links will show up here when they're added.")),
+  ].filter(Boolean);
+}
+
+// Turns pasted text into links. Each line is a link, or a name and then a link.
+function readLinks(text) {
+  const lines = text.replace(/(https?:\/\/\S+)[ \t]+/gi, "$1\n").split("\n").map((l) => l.trim()).filter(Boolean);
+  return lines.map((line, position) => {
+    const [, name, last] = line.match(/^(.*?)\s*(\S+)$/);
+    const typed = last.replace(/[,;]+$/, "");
+    let url;
+    try {
+      url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : "https://" + typed);
+    } catch { /* handled below */ }
+    if (!url || !/^https?:$/.test(url.protocol) || !url.hostname.includes(".")) {
+      throw new Error(`This doesn't look like a link: ${line}`);
+    }
+    return { url: url.href, name: name.replace(/[\s:,-]+$/, "").slice(0, 120), position };
+  });
+}
+
+async function saveWebsites(form) {
+  const links = readLinks(form.links.value);
+  if (!links.length) throw new Error("Paste at least one link.");
+  // Links already on the list are skipped.
+  const added = must(await db.from("websites").upsert(links, { onConflict: "url", ignoreDuplicates: true }).select("id")).length;
+  const skipped = links.length - added;
+  await show(`Added ${added} ${added === 1 ? "website" : "websites"}.${skipped ? ` Skipped ${skipped} already on the list.` : ""}`);
 }
 
 /* A banner closes a whole zone. Only the admin can show or remove one. */
@@ -451,6 +507,7 @@ async function show(note) {
   try {
     content = page === "" ? await homePage()
       : page === "admin" ? await adminPage()
+      : page === "websites" ? await websitesPage()
       : page === "c" ? await categoryPage(slug)
       : notFound();
   } catch (err) {

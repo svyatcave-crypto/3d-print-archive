@@ -140,6 +140,18 @@ footer { padding-block: 24px; color: var(--soft); }
 .editor { display: grid; gap: 16px; justify-items: start; }
 .editor form { width: 100%; }
 
+/* Websites */
+.btn.big { justify-self: start; font-size: 1.2rem; padding: 14px 32px; }
+.sites-form { max-width: 720px; margin-bottom: 28px; }
+.sites { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 720px; }
+.sites li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding-right: 14px; }
+.sites a { flex: 1 1 240px; min-width: 0; display: grid; gap: 2px; padding: 16px 20px; text-decoration: none; overflow-wrap: anywhere; }
+.sites a:hover strong { text-decoration: underline; }
+.sites strong { font-size: 1.15rem; font-weight: 600; }
+.sites a span { color: var(--soft); }
+.sites .btn { margin: 0 0 0 auto; }
+.sites li:has(.btn) { padding-block: 4px; }
+
 /* Forms and admin */
 .btn {
   display: inline-block;

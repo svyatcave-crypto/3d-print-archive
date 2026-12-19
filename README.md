@@ -17,6 +17,8 @@ and checks every rule itself, so the locks work even though the website's code i
 The admin can also close Hider Items, YouTube Awards or Employees: open the zone, click **Edit**,
 write a message and click **Show banner**. It covers the zone until the admin clicks **Remove banner**.
 
+The **Websites** page is a public list of links. The admin pastes links in there, one on each line.
+
 ## Setup on a new Supabase project
 
 1. In **SQL Editor**, paste in `supabase/setup.sql` and run it once.
